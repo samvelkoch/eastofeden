@@ -426,7 +426,7 @@ a.sw-c.on:hover{opacity:.6}
 .in-hit{fill:transparent}
 .in-dot{fill:var(--surface);stroke:var(--ink);stroke-width:2}
 .in-t{font:500 12.5px var(--f-body);fill:var(--ink)}
-.in.sel .in-dot{fill:var(--ink);r:9}
+.in.sel .in-dot{fill:var(--ink)}
 .in.sel .in-t{font-weight:700}
 .in.dim{opacity:.6}
 .in:focus-visible .in-dot{stroke-width:4}
@@ -505,3 +505,44 @@ a.doc-card:hover,a.doc-card:focus-visible{border-color:var(--ink)}
 .tagcloud .w2{font-size:1.2rem}
 .tagcloud .w3{font-size:1.6rem}
 .tagcloud .w4{font-size:2.2rem;font-weight:700;letter-spacing:-.01em}
+/* карта идей v2 */
+.idea-wrap{padding:10px 8px 6px}
+.idea-bar{display:flex;align-items:center;gap:10px;padding:2px 4px 6px;flex-wrap:wrap}
+.idea-bar .chip{min-height:36px;padding:6px 12px;font-size:.86rem}
+.idea-rng{flex:1 1 140px;display:flex;align-items:center;gap:8px;min-width:0}
+.idea-rng input{flex:1;min-width:0;accent-color:var(--ink);height:28px}
+.idea-rng output{font:500 .78rem var(--f-mono);color:var(--muted);white-space:nowrap;min-width:6.5em;text-align:right}
+#idea-svg{max-width:560px;touch-action:manipulation}
+.ig-arc{fill:none;stroke:var(--rule);stroke-width:10;stroke-linecap:round;opacity:.9}
+.ig-name{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;fill:var(--muted)}
+.ie{stroke:var(--ink);stroke-width:1;opacity:.22;transition:opacity .2s,stroke-width .2s}
+.ie.on{stroke-width:2.2;opacity:1}
+.ie.dim{opacity:.05}
+.ie.gone{opacity:0}
+.in .in-dot{fill:var(--surface);stroke:var(--ink);stroke-width:1.8;transition:r .25s}
+.in.core .in-dot{fill:var(--ink)}
+.in-t{font:500 13.5px var(--f-body);fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.in.core .in-t{font-weight:700;font-size:14px}
+.in{transition:opacity .2s}
+.in.sel .in-dot{fill:var(--ink);stroke-width:3}
+.in.sel .in-t{font-weight:700}
+.in.nb .in-t{font-weight:600}
+.in.dim{opacity:.28}
+.in.gone{opacity:0;pointer-events:none}
+.idea-legend{gap:6px 14px}
+.lg-s{font-size:.8rem;color:var(--muted)}
+.idea-hint{margin:0;color:var(--muted);font-size:.92rem;line-height:1.45;padding:4px 2px}
+.idea-bars{display:grid;grid-template-columns:repeat(55,1fr);gap:1px;height:22px;margin:4px 0 0}
+.idea-bars .ib{background:var(--rule);border-radius:1px}
+.idea-bars .ib.on{background:var(--ink)}
+.idea-bars .ib.pt{margin-left:3px}
+.idea-bars-l{margin:4px 0 0;font:500 .74rem var(--f-mono);color:var(--muted)}
+.idea-more{border-top:1px solid var(--rule);padding-top:8px;margin-top:6px}
+.idea-more>summary{cursor:pointer;font:600 .78rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);min-height:36px;display:flex;align-items:center}
+.idea-more .quotes{margin-top:8px}
+.idea-chips{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.idea-grp{display:flex;flex-direction:column;gap:6px}
+.idea-gchips{display:flex;flex-wrap:wrap;gap:6px}
+.idea-gchips .chip{min-height:36px;padding:6px 12px;font-size:.88rem}
+.idea-gchips .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ig-name{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}

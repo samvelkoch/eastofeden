@@ -82,9 +82,13 @@
       </div>
       <div class="block">
         <header><h2>Карта идей</h2><p class="lead" id="idea-lead"></p></header>
-        <div class="idea-wrap"><svg id="idea-svg" viewBox="0 0 440 440" role="img" aria-label="Граф мотивов романа"></svg>
-        <div class="legend idea-legend"><span class="lg-l">связь</span><span class="lg-t">противоречие</span><button type="button" class="chip" id="idea-all" aria-pressed="false">Все связи</button></div></div>
-        <div id="idea-detail"></div>
+        <div class="idea-wrap">
+          <div class="idea-bar"><button type="button" class="chip" id="idea-play" aria-pressed="false">▶ Как росла карта</button><label class="idea-rng"><input type="range" id="idea-ch" aria-label="Карта к главе"><output id="idea-chv"></output></label></div>
+          <svg id="idea-svg" viewBox="0 0 400 400" role="img" aria-label="Граф мотивов романа"></svg>
+          <div class="legend idea-legend"><span class="lg-l">усиливают</span><span class="lg-t">спорят</span><span class="lg-s">размер — как часто</span></div>
+        </div>
+        <div id="idea-detail" aria-live="polite"></div>
+        <div class="idea-chips" id="idea-chips" role="group" aria-label="Все мотивы"></div>
       </div>
       <div class="block">
         <header><h2>Смыслы</h2><p class="lead">Символы и мотивы с привязкой к тексту. У каждого несколько прочтений, правильного нет.</p></header>

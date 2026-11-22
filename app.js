@@ -320,38 +320,75 @@
   (function(){ var I=D.ideas; var svg=document.getElementById('idea-svg'); if(!I||!svg) return;
     document.getElementById('idea-lead').textContent=I.lead;
     var NS='http://www.w3.org/2000/svg'; function S(t,at){ var n=document.createElementNS(NS,t); for(var k in at) n.setAttribute(k,at[k]); return n; }
+    function txtOK(s){ var re=/гл\.\s*(\d+)/g, m; while((m=re.exec(s||''))){ if(+m[1]>CUR) return false; } return true; }
     var nodes=I.nodes.filter(function(n){ return n.ch<=CUR; }), NI={}; nodes.forEach(function(n){ NI[n.id]=n; });
     var edges=I.edges.filter(function(e){ return e.ch<=CUR&&NI[e.a]&&NI[e.b]&&txtOK(e.t); });
-    var cx=220, cy=220, R=150, pos={}, ALL=false;
-    nodes.forEach(function(n,i){ var a=-Math.PI/2+i*2*Math.PI/nodes.length; pos[n.id]={x:cx+R*Math.cos(a),y:cy+R*Math.sin(a),a:a}; });
-    var gE=S('g',{}), gN=S('g',{}); svg.appendChild(gE); svg.appendChild(gN); var eEls=[], nEls={};
-    edges.forEach(function(e){ var A=pos[e.a],B=pos[e.b]; var mx=(A.x+B.x)/2, my=(A.y+B.y)/2; var qx=mx+(cx-mx)*0.35, qy=my+(cy-my)*0.35;
-      var p=S('path',{d:'M'+A.x+' '+A.y+' Q'+qx+' '+qy+' '+B.x+' '+B.y,'class':'ie '+(e.type==='tension'?'ie-t':'ie-l')}); p.__e=e; gE.appendChild(p); eEls.push(p); });
-    nodes.forEach(function(n){ var P=pos[n.id]; var g=S('g',{'class':'in',tabindex:'0',role:'button','aria-label':n.name}); 
-      g.appendChild(S('circle',{cx:P.x,cy:P.y,r:22,'class':'in-hit'})); g.appendChild(S('circle',{cx:P.x,cy:P.y,r:7,'class':'in-dot'}));
-      var c=Math.cos(P.a), s=Math.sin(P.a); var tx=P.x+c*16, ty=P.y+s*16+(s>0.3?10:(s<-0.3?-4:4));
-      var t=S('text',{x:tx,y:ty,'text-anchor':Math.abs(c)<0.3?'middle':(c>0?'start':'end'),'class':'in-t'}); t.textContent=n.label; g.appendChild(t);
-      g.addEventListener('click',function(){ pick(n.id,true); }); g.addEventListener('keydown',function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); pick(n.id,true); } });
+    var GR=(I.groups||[]).filter(function(g){ return nodes.some(function(n){ return n.group===g.id; }); }), GN={}; GR.forEach(function(g){ GN[g.id]=g; });
+    var center=nodes.filter(function(n){ return n.group==='core'; })[0];
+    // раскладка: выбор в центре, темы по бокам эллипса (сверху и снизу пусто, чтобы подписи не слипались)
+    var W=400, H=480, cx=200, cy=240, RX=124, RY=172, pos={}, arcs=[], D2R=Math.PI/180;
+    var side={family:'r',soul:'r',land:'l',society:'l'};
+    var loose=nodes.filter(function(n){ return n!==center&&!(GN[n.group]&&side[n.group]); });
+    function lay(gs,a1,a2){ gs=gs.filter(function(g){ return g.ns.length; }); if(!gs.length) return; var GAP=1.6, cnt=gs.reduce(function(s,g){ return s+g.ns.length; },0), st=(a2-a1)/Math.max(cnt-1+GAP*(gs.length-1),1), a=a1;
+      gs.forEach(function(g){ var s=a; g.ns.forEach(function(n){ var r=a*D2R; pos[n.id]={x:cx+RX*Math.cos(r),y:cy+RY*Math.sin(r),a:r}; a+=st; }); arcs.push({g:g.g,s:s*D2R,e:(a-st)*D2R}); a+=st*GAP; }); }
+    function grp(id){ return {g:GN[id]||{id:id,name:''},ns:nodes.filter(function(n){ return n.group===id&&n!==center; })}; }
+    lay([grp('family'),grp('soul')],-70,70);
+    lay([grp('land'),grp('society')].concat(loose.length?[{g:{id:'_',name:''},ns:loose}]:[]),250,110);
+    if(center) pos[center.id]={x:cx,y:cy,a:Math.PI/2,c:true};
+    var gA=S('g',{'class':'ig-arcs'}), gE=S('g',{}), gN=S('g',{}); svg.textContent=''; svg.setAttribute('viewBox','0 0 '+W+' '+H);
+    var bg=S('rect',{x:0,y:0,width:W,height:H,fill:'transparent'}); svg.appendChild(bg); svg.appendChild(gA); svg.appendChild(gE); svg.appendChild(gN);
+    function ep(a,k){ return (cx+RX*k*Math.cos(a)).toFixed(1)+' '+(cy+RY*k*Math.sin(a)).toFixed(1); }
+    arcs.forEach(function(A){ if(!A.g.name) return; var sw=A.e<A.s?0:1;
+      gA.appendChild(S('path',{d:'M'+ep(A.s,1)+' A'+RX+' '+RY+' 0 0 '+sw+' '+ep(A.e,1),'class':'ig-arc'}));
+      var m=(A.s+A.e)/2, rt=Math.cos(m)>0, top=Math.sin(m)<0, t=S('text',{x:rt?W-8:8,y:top?16:H-6,'text-anchor':rt?'end':'start','class':'ig-name'}); t.textContent=A.g.name; gA.appendChild(t); });
+    var eEls=[], nEls={};
+    edges.forEach(function(e){ var A=pos[e.a],B=pos[e.b]; var d;
+      if(A.c||B.c) d='M'+A.x+' '+A.y+' L'+B.x+' '+B.y; else { var mx=(A.x+B.x)/2, my=(A.y+B.y)/2, k=0.45; d='M'+A.x+' '+A.y+' Q'+(mx+(cx-mx)*k)+' '+(my+(cy-my)*k)+' '+B.x+' '+B.y; }
+      var p=S('path',{d:d,'class':'ie '+(e.type==='tension'?'ie-t':'ie-l')}); p.__e=e; gE.appendChild(p); eEls.push(p); });
+    nodes.forEach(function(n){ var P=pos[n.id]; var g=S('g',{'class':'in'+(P.c?' core':''),tabindex:'0',role:'button','aria-label':n.name}); var dot=S('circle',{cx:P.x,cy:P.y,r:6,'class':'in-dot'});
+      g.appendChild(S('circle',{cx:P.x,cy:P.y,r:20,'class':'in-hit'})); g.appendChild(dot);
+      var t; if(P.c){ t=S('text',{x:P.x,y:P.y+30,'text-anchor':'middle','class':'in-t'}); t.textContent=n.label; }
+      else { var c=Math.cos(P.a), s=Math.sin(P.a), off=17; t=S('text',{x:P.x+c*off,y:P.y+s*off+(s>0.5?9:(s<-0.5?-1:4.5)),'text-anchor':Math.abs(c)<0.15?'middle':(c>0?'start':'end'),'class':'in-t'}); t.textContent=n.label; }
+      g.appendChild(t); g.__dot=dot;
+      g.addEventListener('click',function(ev){ ev.stopPropagation(); pick(cur===n.id?null:n.id,false); }); g.addEventListener('keydown',function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); pick(cur===n.id?null:n.id,false); } });
       gN.appendChild(g); nEls[n.id]=g; });
-    function txtOK(s){ var re=/гл\.\s*(\d+)/g, m; while((m=re.exec(s||''))){ if(+m[1]>CUR) return false; } return true; }
-    var cur=null; var tg=document.getElementById('idea-all'); if(tg) tg.addEventListener('click',function(){ ALL=!ALL; tg.setAttribute('aria-pressed',ALL?'true':'false'); pick(cur,false); });
-    var det=document.getElementById('idea-detail');
-    function pick(id,scroll){ var n=NI[id]; if(!n) return;
-      Object.keys(nEls).forEach(function(k){ var on=k===id, nb=edges.some(function(e){ return (e.a===id&&e.b===k)||(e.b===id&&e.a===k); }); nEls[k].setAttribute('class','in'+(on?' sel':nb?' nb':' dim')); });
-      eEls.forEach(function(p){ var e=p.__e, on=e.a===id||e.b===id; p.setAttribute('class','ie '+(e.type==='tension'?'ie-t':'ie-l')+(on?' on':(ALL?' dim':' off'))); }); cur=id;
-      det.textContent=''; var c=el('article','card idea-card'); c.appendChild(el('p','eyebrow','Мотив')); c.appendChild(el('h3',null,n.name)); if(txtOK(n.short)) c.appendChild(el('p','lead',n.short));
-      var st=n.stages.filter(function(s){ return s.ch<=CUR; }); var chs=el('div','p-chs'); chs.appendChild(el('span','rl','В главах')); chLinks(st.map(function(s){ return s.ch; }).join(', '),chs); c.appendChild(chs);
-      if(st.length){ c.appendChild(el('h4',null,'Как меняется смысл')); var ol=el('ol','p-ev'); st.forEach(function(s){ var li=el('li'); var a=el('a','chl','гл. '+s.ch); a.href='#ch-'+s.ch; li.appendChild(a); li.appendChild(el('span',null,s.t)); ol.appendChild(li); }); c.appendChild(ol); }
-      ['link','tension'].forEach(function(tp){ var es=edges.filter(function(e){ return e.type===tp&&(e.a===id||e.b===id); }); if(!es.length) return;
-        c.appendChild(el('h4',null,tp==='link'?'Связи':'Противоречия')); var ul=el('ul','idea-rel '+(tp==='tension'?'t':'l'));
-        es.forEach(function(e){ var o=e.a===id?e.b:e.a; var li=el('li'); var b=el('button','chip',NI[o].name); b.type='button'; b.addEventListener('click',function(){ pick(o,true); }); li.appendChild(b); li.appendChild(el('span',null,e.t)); ul.appendChild(li); }); c.appendChild(ul); });
-      var ps=(n.people||[]).filter(function(x){ return PID[x]&&nums(PID[x].chs).some(function(k){ return k<=CUR; }); }); if(ps.length){ c.appendChild(el('h4',null,'Герои')); var pc=el('div','pchips'); ps.forEach(function(x){ var a=el('a','chip',PID[x].name); a.href='#p-'+x; pc.appendChild(a); }); c.appendChild(pc); }
-      det.appendChild(c);
+    bg.addEventListener('click',function(){ pick(null,false); });
+    // ползунок по главам
+    var UP=CUR, rng=document.getElementById('idea-ch'), out=document.getElementById('idea-chv'), play=document.getElementById('idea-play'), timer=null;
+    function firstCh(n){ var st=n.stages.map(function(s){ return s.ch; }); return Math.min.apply(null,[n.ch].concat(st)); }
+    function upd(){ out.textContent=UP>=CUR?(!D.__gated&&CUR===MAXCH?'вся книга':'гл. 1–'+CUR):'гл. 1–'+UP; draw(); }
+    if(rng){ rng.min=1; rng.max=CUR; rng.value=CUR; rng.addEventListener('input',function(){ stop(); UP=+rng.value; upd(); }); }
+    function stop(){ if(timer){ clearInterval(timer); timer=null; play.textContent='▶ Как росла карта'; play.setAttribute('aria-pressed','false'); } }
+    if(play) play.addEventListener('click',function(){ if(timer){ stop(); return; } UP=1; rng.value=1; upd(); play.textContent='■ Стоп'; play.setAttribute('aria-pressed','true');
+      timer=setInterval(function(){ if(UP>=CUR){ stop(); return; } UP++; rng.value=UP; upd(); },320); });
+    // выбор
+    var cur=null, det=document.getElementById('idea-detail'), chipBox=document.getElementById('idea-chips'), chipEls={};
+    function nb(id,k){ return edges.some(function(e){ return e.ch<=UP&&((e.a===id&&e.b===k)||(e.b===id&&e.a===k)); }); }
+    function draw(){ nodes.forEach(function(n){ var g=nEls[n.id], vis=firstCh(n)<=UP, k=n.stages.filter(function(s){ return s.ch<=UP; }).length;
+        g.__dot.setAttribute('r',(n===center?9:3)+Math.sqrt(k)*1.7);
+        var cl='in'+(n===center?' core':'')+(vis?'':' gone'); if(cur&&vis) cl+=n.id===cur?' sel':(nb(cur,n.id)?' nb':' dim'); g.setAttribute('class',cl); });
+      eEls.forEach(function(p){ var e=p.__e, on=cur&&(e.a===cur||e.b===cur); p.setAttribute('class','ie '+(e.type==='tension'?'ie-t':'ie-l')+(e.ch>UP?' gone':(on?' on':(cur?' dim':'')))); }); }
+    function sec(c,t){ c.appendChild(el('h4',null,t)); }
+    function pick(id,scroll){ cur=id&&NI[id]?id:null; Object.keys(chipEls).forEach(function(k){ chipEls[k].setAttribute('aria-pressed',k===cur?'true':'false'); }); draw(); det.textContent='';
+      if(!cur){ var h=el('p','idea-hint','Нажми на мотив на карте или в списке, чтобы увидеть его связи и как он меняется по главам. Размер точки — сколько раз мотив возвращается.'); det.appendChild(h); return; }
+      var n=NI[cur], c=el('article','card idea-card'); var gname=n===center?'Центр карты':(GN[n.group]?GN[n.group].name:'Мотив'); c.appendChild(el('p','eyebrow',gname)); c.appendChild(el('h3',null,n.name)); if(txtOK(n.short)) c.appendChild(el('p','lead',n.short));
+      var st=n.stages.filter(function(s){ return s.ch<=CUR; }), has={}; st.forEach(function(s){ has[s.ch]=1; });
+      var bar=el('div','idea-bars'); bar.setAttribute('aria-label','Главы, где звучит мотив'); for(var i=1;i<=MAXCH;i++){ var b=el(has[i]?'a':'span','ib'+(has[i]?' on':'')+(PARTS.some(function(P){ return P.a===i&&i>1; })?' pt':'')); if(has[i]){ b.href='#ch-'+i; b.title='гл. '+i; } bar.appendChild(b); } c.appendChild(bar);
+      var leg=el('p','idea-bars-l',st.length+' '+(st.length%10===1&&st.length%100!==11?'глава':(st.length%10>=2&&st.length%10<=4&&(st.length%100<12||st.length%100>14)?'главы':'глав'))+' из '+MAXCH); c.appendChild(leg);
+      ['link','tension'].forEach(function(tp){ var es=edges.filter(function(e){ return e.type===tp&&(e.a===cur||e.b===cur); }); if(!es.length) return;
+        sec(c,tp==='link'?'Усиливает':'Спорит с'); var ul=el('ul','idea-rel '+(tp==='tension'?'t':'l'));
+        es.forEach(function(e){ var o=e.a===cur?e.b:e.a; var li=el('li'); var b=el('button','chip',NI[o].name); b.type='button'; b.addEventListener('click',function(){ pick(o,true); }); li.appendChild(b); var sp=el('span',null,e.t+' '); var a=el('a','chl','гл. '+e.ch); a.href='#ch-'+e.ch; sp.appendChild(a); li.appendChild(sp); ul.appendChild(li); }); c.appendChild(ul); });
+      if(st.length){ var dd=el('details','idea-more'); dd.appendChild(el('summary',null,'Как меняется смысл · '+st.length)); var ol=el('ol','p-ev'); st.forEach(function(s){ var li=el('li'); var a=el('a','chl','гл. '+s.ch); a.href='#ch-'+s.ch; li.appendChild(a); li.appendChild(el('span',null,s.t)); ol.appendChild(li); }); dd.appendChild(ol); c.appendChild(dd); }
+      var ps=(n.people||[]).filter(function(x){ return PID[x]&&nums(PID[x].chs).some(function(k){ return k<=CUR; }); }); if(ps.length){ sec(c,'Герои'); var pc=el('div','pchips'); ps.forEach(function(x){ var a=el('a','chip',PID[x].name); a.href='#p-'+x; pc.appendChild(a); }); c.appendChild(pc); }
       var re; try{ re=new RegExp(n.qre,'i'); }catch(err){ re=null; }
       var qs=re?sorted.filter(function(q){ return chOf(q)<=CUR&&re.test(q.text); }).slice(0,5):[];
-      if(qs.length){ var qb=el('div','idea-q'); qb.appendChild(el('h4',null,'Цитаты')); var ql=el('div','quotes'); qs.forEach(function(q){ ql.appendChild(quoteCard(q)); }); qb.appendChild(ql); det.appendChild(qb); }
-      if(scroll) det.scrollIntoView({block:'nearest',behavior:'smooth'}); }
-    pick(nodes[0].id,false); })();
+      if(qs.length){ var qd=el('details','idea-more'); qd.appendChild(el('summary',null,'Цитаты · '+qs.length)); var ql=el('div','quotes'); qs.forEach(function(q){ ql.appendChild(quoteCard(q)); }); qd.appendChild(ql); c.appendChild(qd); }
+      det.appendChild(c); if(scroll) svg.scrollIntoView({block:'start',behavior:'smooth'}); }
+    // список мотивов по группам
+    if(chipBox){ GR.concat(loose.length?[{id:'_',name:'Другое'}]:[]).forEach(function(g){ var ns=nodes.filter(function(n){ return g.id==='_'?loose.indexOf(n)>-1:n.group===g.id; }); if(!ns.length) return;
+      var row=el('div','idea-grp'); row.appendChild(el('span','rl',g.name)); var w=el('div','idea-gchips');
+      ns.forEach(function(n){ var b=el('button','chip',n.label); b.type='button'; b.setAttribute('aria-pressed','false'); b.addEventListener('click',function(){ pick(cur===n.id?null:n.id,true); }); chipEls[n.id]=b; w.appendChild(b); }); row.appendChild(w); chipBox.appendChild(row); }); }
+    upd(); pick(null,false); })();
 
   // ДВЕ ШКАЛЫ
   (function(){ var box=document.getElementById('dual'); if(!box) return;
